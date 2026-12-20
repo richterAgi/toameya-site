@@ -2,7 +2,7 @@
    טועמיה – app.js
    Menu windows, search, language switch, accessibility menu, WhatsApp/call
    links and the "what's special this week" drawer. Works together with
-   main.js (hero tear, flying logo, nav drawer) and menu-data.js.
+   js/main.js (hero tear, flying logo, nav drawer) and js/menu-data.js.
    ========================================================================== */
 
 /* ---------------------------- Settings ---------------------------------- */
@@ -22,8 +22,12 @@ var TOAMEYA_CONFIG = {
   var root = document.documentElement;
   var I18N = window.TOAMEYA_I18N || { he: {}, en: {} };
   var MENU = window.TOAMEYA_MENU || [];
-  var MENUS = ["food", "salads", "extras"];
-  var FOOD_SECTIONS = ["parve", "meat", "fish"];
+  var MENUS = ["food", "salads"];
+  var FOOD_SECTIONS = ["parve", "meat", "fish", "extras"];
+  // "#extras" (the home card and the nav link) opens the food window at its
+  // sides section.
+  var SECTION_ALIASES = { extras: "extras" };
+  var pendingSection = null;
 
   function storageGet(key) {
     try { return localStorage.getItem(key); } catch (e) { return null; }
@@ -205,10 +209,12 @@ var TOAMEYA_CONFIG = {
   function priceHtml(item) {
     var p = item.price || {};
     var parts = [];
-    ["quarter", "half", "liter"].forEach(function (k) {
+    ["quarter", "half", "liter", "small", "large", "each", "portion", "three", "single"].forEach(function (k) {
       if (p[k] != null && p[k] !== "") {
-        parts.push('<span class="dish__price"><span class="dish__qty">' + escapeHtml(t("price_" + k)) +
-          '</span> <bdi>' + escapeHtml(t("currency")) + escapeHtml(p[k]) + "</bdi></span>");
+        var label = k === "single" ? "" :
+          '<span class="dish__qty">' + escapeHtml(t("price_" + k)) + "</span> ";
+        parts.push('<span class="dish__price">' + label +
+          "<bdi>" + escapeHtml(t("currency")) + escapeHtml(p[k]) + "</bdi></span>");
       }
     });
     return parts.length ? '<p class="dish__prices">' + parts.join("") + "</p>" : "";
@@ -267,8 +273,9 @@ var TOAMEYA_CONFIG = {
     var nav = body.querySelector(".menu-sections");
     var offset = (nav ? nav.offsetHeight : 0) + 24;
     var current = sections[0] ? sections[0].id : null;
+    var bodyTop = body.getBoundingClientRect().top;
     sections.forEach(function (sec) {
-      if (sec.offsetTop - offset <= body.scrollTop) current = sec.id;
+      if (sec.getBoundingClientRect().top - bodyTop - offset <= 0) current = sec.id;
     });
     // At the very bottom, the last section is the one being read.
     if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4 && sections.length) {
@@ -293,8 +300,7 @@ var TOAMEYA_CONFIG = {
     e.preventDefault();
     var target = document.getElementById("sec-" + link.dataset.sectionLink);
     if (target) {
-      var navEl = body.querySelector(".menu-sections");
-      body.scrollTo({ top: target.offsetTop - (navEl ? navEl.offsetHeight : 0) - 8, behavior: motionOff() ? "auto" : "smooth" });
+      body.scrollTo({ top: sectionScrollTop(target), behavior: motionOff() ? "auto" : "smooth" });
       var heading = target.querySelector(".menu-section__title");
       if (heading) { heading.setAttribute("tabindex", "-1"); heading.focus({ preventScroll: true }); }
     }
@@ -354,7 +360,27 @@ var TOAMEYA_CONFIG = {
     afterRender();
   }
 
+  // Where to scroll the window so a section's title sits just under the
+  // sticky chip row (measured on screen, whatever the offset parent is).
+  function sectionScrollTop(target) {
+    var navEl = body.querySelector(".menu-sections");
+    var navH = navEl ? navEl.offsetHeight : 0;
+    return body.scrollTop + target.getBoundingClientRect().top - body.getBoundingClientRect().top - navH - 6;
+  }
+
+  function scrollToSection(id) {
+    var target = document.getElementById("sec-" + id);
+    if (!target) return;
+    body.scrollTo({ top: sectionScrollTop(target), behavior: "auto" });
+    updateSectionSpy();
+  }
+
   function afterRender() {
+    if (pendingSection) {
+      var sec = pendingSection;
+      pendingSection = null;
+      requestAnimationFrame(function () { scrollToSection(sec); });
+    }
     if (pendingFocusId) {
       var el = document.getElementById("dish-" + pendingFocusId);
       pendingFocusId = null;
@@ -415,12 +441,18 @@ var TOAMEYA_CONFIG = {
 
   function hashMenu() {
     var h = location.hash.replace("#", "");
+    if (SECTION_ALIASES[h]) return "food";
     return MENUS.indexOf(h) !== -1 ? h : null;
+  }
+
+  function hashSection() {
+    return SECTION_ALIASES[location.hash.replace("#", "")] || null;
   }
 
   window.addEventListener("hashchange", function () {
     var m = hashMenu();
     if (m) {
+      pendingSection = hashSection();
       if (!currentMenu) openedViaHistory = true;
       openMenu(m, true);
     } else if (currentMenu) {
@@ -434,11 +466,15 @@ var TOAMEYA_CONFIG = {
   document.addEventListener("click", function (e) {
     var link = e.target.closest('a[href="#food"], a[href="#salads"], a[href="#extras"]');
     if (!link || modal.contains(link)) return;
-    var menu = link.getAttribute("href").slice(1);
+    var key = link.getAttribute("href").slice(1);
     lastTrigger = link;
     originRect = link.getBoundingClientRect();
     if (originRect.width < 40) originRect = null;
-    if (hashMenu() === menu) { e.preventDefault(); openMenu(menu, true); }
+    if (location.hash === "#" + key) {
+      e.preventDefault();
+      pendingSection = hashSection();
+      openMenu(hashMenu(), true);
+    }
   });
 
   tabs.forEach(function (tab, i) {
@@ -622,5 +658,5 @@ var TOAMEYA_CONFIG = {
 
   syncA11yUi();
   applyI18n();
-  if (hashMenu()) openMenu(hashMenu(), false);
+  if (hashMenu()) { pendingSection = hashSection(); openMenu(hashMenu(), false); }
 })();
