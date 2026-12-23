@@ -1,0 +1,8 @@
+# Security headers. GitHub Pages ignores this file; Cloudflare Pages and Netlify apply it.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-JyEfTcYZQaRn0tSv8/BwbMkWb4qHOFEFeIizncBtAFk=' 'sha256-T/OpBk1rm2rB6jRiCs6gtdjeSfaDkHpPB0TlfMf6NE0=' 'sha256-cqjnzBGay/2fqwvIWJtB8+mQ6PF0Ou5RonMpHZRLQPg=' 'sha256-Mnbbyit5MNvcH5k1Zi/4+JI0qcAsj5tuIUv95DDCbh0='; style-src 'self' 'sha256-xAqtRJ8yKZ95vHx6m+0Qyf4P5kqtQAEXktzJzwIfhIo=' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://docs.google.com https://*.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains

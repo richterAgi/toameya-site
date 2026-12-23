@@ -8,7 +8,7 @@
 /* ---------------------------- Settings ---------------------------------- */
 var TOAMEYA_CONFIG = {
   phone: "972587130405",
-  whatsappText: "היי שלום אני הגעתי מהאתר והתעניינתי בתפריט",
+  whatsappText: "היי שלום 👋\nהגעתי דרך האתר ואני מעוניין/ת לקבל את התפריט 🙏",
   whatsappTextEnglishSuffix: " ואני דובר אנגלית",
   // "What's special this week": a Google Sheet published as CSV
   // (File → Share → Publish to web → CSV). Paste the link between the quotes.
@@ -211,10 +211,12 @@ var TOAMEYA_CONFIG = {
     var parts = [];
     ["quarter", "half", "liter", "small", "large", "each", "portion", "three", "single"].forEach(function (k) {
       if (p[k] != null && p[k] !== "") {
-        var label = k === "single" ? "" :
-          '<span class="dish__qty">' + escapeHtml(t("price_" + k)) + "</span> ";
-        parts.push('<span class="dish__price">' + label +
-          "<bdi>" + escapeHtml(t("currency")) + escapeHtml(p[k]) + "</bdi></span>");
+        var amount = "<bdi>" + escapeHtml(t("currency")) + escapeHtml(p[k]) + "</bdi>";
+        var label = '<span class="dish__qty">' + escapeHtml(t("price_" + k)) + "</span>";
+        // Sizes read "חצי ₪40"; per-unit words come after the price: "₪30 ליחידה".
+        var after = k === "each" || k === "portion" || k === "three";
+        parts.push('<span class="dish__price">' +
+          (k === "single" ? amount : after ? amount + " " + label : label + " " + amount) + "</span>");
       }
     });
     return parts.length ? '<p class="dish__prices">' + parts.join("") + "</p>" : "";
@@ -223,8 +225,10 @@ var TOAMEYA_CONFIG = {
   function cardHtml(item) {
     var name = escapeHtml(itemName(item));
     return '<li class="dish" id="dish-' + escapeHtml(item.id) + '">' +
-      '<div class="dish__media"><img src="' + escapeHtml(item.img) + '" alt="' + name +
-      '" width="800" height="600" loading="lazy" decoding="async" /></div>' +
+      (item.img
+        ? '<div class="dish__media"><img src="' + escapeHtml(item.img) + '" alt="' + name +
+          '" width="800" height="600" loading="lazy" decoding="async" /></div>'
+        : '<div class="dish__media dish__media--empty"><img src="img-logo.png" alt="" width="120" height="112" loading="lazy" /></div>') +
       '<div class="dish__text"><h4 class="dish__name">' + name + "</h4>" + priceHtml(item) + "</div></li>";
   }
 
@@ -234,7 +238,7 @@ var TOAMEYA_CONFIG = {
 
   function renderMenu(menu) {
     var items = MENU.filter(function (i) { return i.menu === menu; });
-    var html = "";
+    var html = '<p class="menu-note">' + escapeHtml(t("menuNote")) + "</p>";
     if (menu === "food") {
       html += '<nav class="menu-sections" aria-label="' + escapeHtml(t("sectionsAria")) + '">';
       FOOD_SECTIONS.forEach(function (s) {
@@ -527,7 +531,8 @@ var TOAMEYA_CONFIG = {
     searchResults.innerHTML = found.map(function (i) {
       var where = i.menu === "food" ? t("menu_food") + " · " + t("section_" + i.section) : t("menu_" + i.menu);
       return '<li><button type="button" class="search-result" data-id="' + escapeHtml(i.id) + '" data-menu="' + i.menu + '">' +
-        '<img src="' + escapeHtml(i.img) + '" alt="" width="64" height="48" loading="lazy" />' +
+        '<img src="' + escapeHtml(i.img || "img-logo.png") + '" alt="" width="64" height="48" loading="lazy"' +
+          (i.img ? "" : ' class="search-result__logo"') + " />" +
         '<span class="search-result__name">' + escapeHtml(itemName(i)) + "</span>" +
         '<span class="search-result__where">' + escapeHtml(where) + "</span></button></li>";
     }).join("");

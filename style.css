@@ -2053,3 +2053,42 @@ html.a11y-contrast .nav-app-btn {
   min-height: 0;
   padding-bottom: calc(140px + env(safe-area-inset-bottom));
 }
+
+/* ---------- v2.2: dishes without a photo yet, weekly note ---------- */
+.dish__media--empty {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #fff4e6, #fde2bf);
+}
+
+.dish__media--empty img {
+  width: 42%;
+  height: auto;
+  object-fit: contain;
+  opacity: 0.85;
+}
+
+.dish:hover .dish__media--empty img {
+  transform: none;
+}
+
+.search-result__logo {
+  object-fit: contain;
+  background: #fff4e6;
+}
+
+.menu-note {
+  margin: 0 0 1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(242, 145, 31, 0.12);
+  border: 1px solid rgba(242, 145, 31, 0.35);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+html.a11y-contrast .menu-note {
+  background: #000;
+  color: #ff0;
+  border-color: #ff0;
+}
